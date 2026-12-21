@@ -158,6 +158,22 @@ module Smithy
         end
       end
 
+      describe '.split' do
+        it 'splits on the delimiter according to the limit' do
+          expect(EndpointRules.split('a--b--c', '--', 0)).to eq %w[a b c]
+          expect(EndpointRules.split('a--b--c', '--', 2)).to eq %w[a b--c]
+          expect(EndpointRules.split('a--b--c', '--', 1)).to eq ['a--b--c']
+        end
+
+        it 'returns an array with an empty string for an empty input' do
+          expect(EndpointRules.split('', '--', 0)).to eq ['']
+        end
+
+        it 'keeps empty leading and trailing parts' do
+          expect(EndpointRules.split('----', '--', 0)).to eq ['', '', '']
+        end
+      end
+
       describe '.uri_encode' do
         it 'returns the string when theres nothing to encode' do
           expect(EndpointRules.uri_encode('abcdefg')).to eq('abcdefg')

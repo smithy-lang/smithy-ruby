@@ -70,13 +70,23 @@ module Smithy
       def self.substring(input, start, stop, reverse)
         return nil if start >= stop || input.size < stop
 
-        return nil if input.each_byte.any? { |byte| byte > 127 }
+        return nil unless input.ascii_only?
 
         return input[start...stop] unless reverse
 
         r_start = input.size - stop
         r_stop = input.size - start
         input[r_start...r_stop]
+      end
+
+      # Divides a string into substrings on a non-empty delimiter. A limit of
+      # 0 splits on every occurrence, 1 does not split, and any larger limit
+      # produces at most that many parts.
+      # @api private
+      def self.split(value, delimiter, limit)
+        return [''] if value.empty?
+
+        value.split(delimiter, limit.zero? ? -1 : limit)
       end
 
       # Performs RFC 3986#section-2.1 defined percent-encoding on the input value.
