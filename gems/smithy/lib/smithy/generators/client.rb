@@ -52,7 +52,7 @@ module Smithy
           e.yield "lib/#{@gem_name}/auth_resolver.rb", Views::Client::AuthResolver.new(@plan).render
           e.yield "lib/#{@gem_name}/errors.rb", Views::Client::Errors.new(@plan).render
           e.yield "lib/#{@gem_name}/endpoint_parameters.rb", Views::Client::EndpointParameters.new(@plan).render
-          e.yield "lib/#{@gem_name}/endpoint_provider.rb", Views::Client::EndpointProvider.new(@plan).render
+          e.yield "lib/#{@gem_name}/endpoint_provider.rb", endpoint_provider_source
           e.yield "lib/#{@gem_name}/paginators.rb", Views::Client::Paginators.new(@plan).render
           code_generated_plugins.each { |path, plugin| e.yield path, plugin.source }
           e.yield "lib/#{@gem_name}/types.rb", Views::Client::Types.new(@plan).render
@@ -94,6 +94,15 @@ module Smithy
             require_relative: true,
             source: Views::Client::EndpointPlugin.new(@plan).render
           )
+        end
+      end
+
+      # An endpointBdd trait takes priority over an endpointRuleSet trait
+      def endpoint_provider_source
+        if Views::Client::EndpointTraits.bdd?(@plan.service.values.first)
+          Views::Client::EndpointBddProvider.new(@plan).render
+        else
+          Views::Client::EndpointProvider.new(@plan).render
         end
       end
 

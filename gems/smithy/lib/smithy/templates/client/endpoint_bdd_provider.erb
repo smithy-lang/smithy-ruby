@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+# This is generated code!
+
+module <%= module_name %>
+  # Resolve an endpoint from {EndpointParameters}.
+  class EndpointProvider
+    # The BDD nodes, as three parallel arrays indexed by <tt>ref.abs - 1</tt>.
+    CONDS = [
+<% conds.each_slice(16) do |row| -%>
+      <%= row.map { |v| ref_literal(v) }.join(', ') %>,
+<% end -%>
+    ].freeze
+
+    HIGHS = [
+<% highs.each_slice(16) do |row| -%>
+      <%= row.map { |v| ref_literal(v) }.join(', ') %>,
+<% end -%>
+    ].freeze
+
+    LOWS = [
+<% lows.each_slice(16) do |row| -%>
+      <%= row.map { |v| ref_literal(v) }.join(', ') %>,
+<% end -%>
+    ].freeze
+
+    ROOT_REF = <%= ref_literal(root_ref) %>
+
+    # @param [EndpointParameters] parameters
+    # @return [Smithy::Client::EndpointRules::Endpoint]
+    # @raise [ArgumentError]
+    def resolve(parameters)
+<% assigned_locals.each do |var| -%>
+      <%= var %> = nil
+<% end -%>
+<% unless assigned_locals.empty? -%>
+
+<% end -%>
+      ref = ROOT_REF
+      while true
+        if ref >= <%= ref_literal(result_base) %>
+          return case ref - <%= ref_literal(result_base) %>
+<% result_arms.each do |arm| -%>
+                 <%= arm %>
+<% end -%>
+                 end
+        end
+
+        raise ArgumentError, 'No endpoint rule matched' if ref == 1 || ref == -1
+
+        idx = ref.abs - 1
+        is_complement = ref < 0
+        cond = case CONDS[idx]
+<% condition_arms.each do |arm| -%>
+               <%= arm %>
+<% end -%>
+               end
+        ref = (is_complement ^ cond) ? HIGHS[idx] : LOWS[idx]
+      end
+    end
+  end
+end

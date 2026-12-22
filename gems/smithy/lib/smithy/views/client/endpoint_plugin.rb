@@ -9,7 +9,7 @@ module Smithy
           @plan = plan
           @model = plan.model
           _, service = @plan.service.first
-          @parameters = build_parameters(service['traits']['smithy.rules#endpointRuleSet'])
+          @parameters = build_parameters(EndpointTraits.rules(service))
           super()
         end
 

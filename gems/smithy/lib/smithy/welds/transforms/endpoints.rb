@@ -6,7 +6,8 @@ module Smithy
     class Endpoints < Weld
       def pre_process(model)
         id, service = model['shapes'].select { |_k, s| s['type'] == 'service' }.first
-        return if service['traits'] && service['traits']['smithy.rules#endpointRuleSet']
+        traits = service['traits'] || {}
+        return if traits['smithy.rules#endpointRuleSet'] || traits['smithy.rules#endpointBdd']
 
         say_status :insert, "Adding default endpoint rules to service #{id}", :yellow unless @plan.quiet
         add_default_endpoints(service)
@@ -30,6 +31,7 @@ module Smithy
           'isValidHostLabel' => 'Smithy::Client::EndpointRules.valid_host_label?',
           'parseURL' => 'Smithy::Client::EndpointRules.parse_url',
           'substring' => 'Smithy::Client::EndpointRules.substring',
+          'split' => 'Smithy::Client::EndpointRules.split',
           'uriEncode' => 'Smithy::Client::EndpointRules.uri_encode',
           'isSet' => 'Smithy::Client::EndpointRules.set?',
           'not' => 'Smithy::Client::EndpointRules.not?',

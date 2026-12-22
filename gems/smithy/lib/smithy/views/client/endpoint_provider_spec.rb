@@ -24,7 +24,7 @@ module Smithy
         private
 
         def initialize_rules(service)
-          @endpoint_rules = service['traits']['smithy.rules#endpointRuleSet']
+          @endpoint_rules = EndpointTraits.rules(service)
           @parameters = @endpoint_rules['parameters'].map { |id, data| EndpointParameter.new(id, data, @plan) }
         end
 

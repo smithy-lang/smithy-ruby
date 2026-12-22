@@ -1,0 +1,155 @@
+# frozen_string_literal: true
+
+module Smithy
+  module Views
+    module Client
+      # Generates an endpoint provider from the +smithy.rules#endpointBdd+ trait.
+      #
+      # The BDD nodes are decoded at generation time and emitted as three frozen,
+      # parallel integer arrays. Each condition and each result is emitted exactly
+      # once, as an arm of a +case+ statement inside the traversal loop of +resolve+.
+      # Variables assigned by conditions are plain locals, since a BDD never
+      # backtracks.
+      # @api private
+      class EndpointBddProvider < View
+        RESULT_BASE = 100_000_000
+
+        # Locals used by the generated traversal loop. An assigned variable must not
+        # reuse one of them.
+        RESERVED_LOCALS = %w[parameters ref idx is_complement cond].freeze
+
+        include EndpointRuleExpressions
+
+        def initialize(plan)
+          @plan = plan
+          @model = plan.model
+          @bdd = EndpointTraits.rules(@plan.service.values.first)
+          @conditions = @bdd['conditions']
+          @results = @bdd['results']
+          @endpoint_function_bindings = plan.welds.map(&:endpoint_function_bindings).reduce({}, :merge)
+          @locals = assigned_variables.to_h { |name| [name, name.underscore] }
+          @temp_count = 0
+          super()
+        end
+
+        def parameters
+          @parameters ||= @bdd['parameters'].map { |id, data| EndpointParameter.new(id, data, @plan) }
+        end
+
+        def assigned_locals
+          @locals.values
+        end
+
+        def module_name
+          @plan.module_name
+        end
+
+        def root_ref
+          @bdd['root']
+        end
+
+        def conds
+          node_arrays[0]
+        end
+
+        def highs
+          node_arrays[1]
+        end
+
+        def lows
+          node_arrays[2]
+        end
+
+        def result_base
+          RESULT_BASE
+        end
+
+        # Each element is the code of one +when+ arm of the condition +case+
+        def condition_arms
+          @condition_arms ||= @conditions.each_with_index.map do |condition, index|
+            "when #{index} then #{condition_code(condition)}"
+          end
+        end
+
+        # Each element is the code of one +when+ arm of the result +case+. Index 0 is
+        # the implicit NoMatchRule, which is not part of the trait's results.
+        def result_arms
+          @result_arms ||= begin
+            arms = ['when 0 then raise ArgumentError, "No endpoint rule matched"']
+            @results.each_with_index { |result, index| arms << "when #{index + 1} then #{result_code(result)}" }
+            arms
+          end
+        end
+
+        def ref_literal(value)
+          return value.to_s if value.abs < RESULT_BASE
+
+          value.to_s.gsub(/(\d)(?=(\d{3})+$)/, '\1_')
+        end
+
+        private
+
+        # Decodes the nodes, which are three signed 32-bit big-endian integers per
+        # node: [conditionIndex, highRef, lowRef].
+        def node_arrays
+          @node_arrays ||= begin
+            count = @bdd['nodeCount']
+            ints = @bdd['nodes'].unpack1('m0').unpack('l>*')
+            raise ArgumentError, "endpointBdd nodeCount #{count} does not match the nodes" unless ints.size == count * 3
+
+            triples = ints.each_slice(3).to_a
+            raise ArgumentError, 'endpointBdd is missing its terminal node' unless triples.first == [-1, 1, -1]
+
+            triples.transpose
+          end
+        end
+
+        # Parameters are read through +parameters+, so only other assigned variables
+        # and the locals of the traversal loop can conflict with an assigned variable.
+        def assigned_variables
+          names = @conditions.filter_map { |c| c['assign'] }.uniq
+          locals = names.map(&:underscore)
+          if locals.uniq.size != locals.size
+            raise ArgumentError, "Assigned variables are ambiguous when underscored: #{names}"
+          end
+          if locals.intersect?(RESERVED_LOCALS)
+            raise ArgumentError, "Assigned variables conflict with generated locals: #{locals & RESERVED_LOCALS}"
+          end
+
+          names
+        end
+
+        # A condition matches unless its result is nil or false
+        def condition_code(condition)
+          if condition['assign']
+            "!!(#{condition['assign'].underscore} = #{function(condition)})"
+          else
+            function(condition)
+          end
+        end
+
+        def result_code(result)
+          case result['type']
+          when 'error'
+            "raise ArgumentError, #{str(result['error'])}"
+          when 'endpoint'
+            endpoint(result['endpoint'])
+          else
+            raise "Unknown result type: #{result['type']}"
+          end
+        end
+
+        def endpoint(endpoint)
+          properties = endpoint['properties'].presence
+          headers = endpoint['headers'].presence
+          args = [str(endpoint['url'])]
+          if properties || headers
+            args << (properties ? templated_hash_to_s(properties) : 'Smithy::Client::EndpointRules::Endpoint::EMPTY')
+          end
+          args << templated_hash_to_s(headers) if headers
+          "Smithy::Client::EndpointRules::Endpoint.new(#{args.join(', ')})"
+        end
+      end
+    end
+  end
+end

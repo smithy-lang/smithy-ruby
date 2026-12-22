@@ -111,6 +111,7 @@ module Smithy
           OMITTED_TRAITS = %w[
             smithy.api#documentation
             smithy.api#paginated
+            smithy.rules#endpointBdd
             smithy.rules#endpointRuleSet
             smithy.rules#endpointTests
           ].freeze
