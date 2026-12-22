@@ -18,10 +18,14 @@ module Smithy
 
       # An Endpoint resolved by an EndpointProvider
       class Endpoint
+        # Shared default for omitted +properties+ or +headers+. It is
+        # frozen so endpoints can share it safely.
+        EMPTY = {}.freeze
+
         # @param [String] url
         # @param [Hash] properties ({})
         # @param [Hash] headers ({})
-        def initialize(url:, properties: {}, headers: {})
+        def initialize(url, properties = EMPTY, headers = EMPTY)
           @url = url
           @properties = properties
           @headers = headers

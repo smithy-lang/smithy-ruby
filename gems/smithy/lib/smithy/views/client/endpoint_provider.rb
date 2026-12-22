@@ -62,11 +62,14 @@ module Smithy
         end
 
         def endpoint(endpoint, levels)
-          line = "return Smithy::Client::EndpointRules::Endpoint.new(url: #{str(endpoint['url'])}"
-          line << ", headers: #{templated_hash_to_s(endpoint['headers'])}" if endpoint['headers']
-          line << ", properties: #{templated_hash_to_s(endpoint['properties'])}" if endpoint['properties']
-          line << ')'
-          [indent(line, levels)]
+          properties = endpoint['properties'].presence
+          headers = endpoint['headers'].presence
+          args = [str(endpoint['url'])]
+          if properties || headers
+            args << (properties ? templated_hash_to_s(properties) : 'Smithy::Client::EndpointRules::Endpoint::EMPTY')
+          end
+          args << templated_hash_to_s(headers) if headers
+          [indent("return Smithy::Client::EndpointRules::Endpoint.new(#{args.join(', ')})", levels)]
         end
 
         def templated_hash_to_s(hash)

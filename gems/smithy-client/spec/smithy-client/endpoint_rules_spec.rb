@@ -158,6 +158,24 @@ module Smithy
         end
       end
 
+      describe EndpointRules::Endpoint do
+        it 'takes the url, properties and headers as positional arguments' do
+          endpoint = described_class.new('https://example.com', { 'a' => 1 }, { 'b' => '2' })
+
+          expect(endpoint.url).to eq 'https://example.com'
+          expect(endpoint.properties).to eq('a' => 1)
+          expect(endpoint.headers).to eq('b' => '2')
+        end
+
+        it 'defaults omitted properties and headers to an empty, frozen hash' do
+          endpoint = described_class.new('https://example.com')
+
+          expect(endpoint.properties).to eq({})
+          expect(endpoint.headers).to eq({})
+          expect(endpoint.headers).to be_frozen
+        end
+      end
+
       describe '.split' do
         it 'splits on the delimiter according to the limit' do
           expect(EndpointRules.split('a--b--c', '--', 0)).to eq %w[a b c]
