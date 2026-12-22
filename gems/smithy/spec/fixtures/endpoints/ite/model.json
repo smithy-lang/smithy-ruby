@@ -1,0 +1,149 @@
+{
+    "smithy": "2.0",
+    "shapes": {
+        "smithy.rules.tests#IteTest": {
+            "type": "service",
+            "version": "2022-01-01",
+            "operations": [
+                {
+                    "target": "smithy.rules.tests#GetThing"
+                }
+            ],
+            "traits": {
+                "smithy.api#suppress": [
+                    "UnstableTrait.smithy"
+                ],
+                "smithy.rules#clientContextParams": {
+                    "useFips": {
+                        "type": "boolean",
+                        "documentation": "Use FIPS endpoints"
+                    }
+                },
+                "smithy.rules#endpointBdd": {
+                    "version": "1.1",
+                    "parameters": {
+                        "useFips": {
+                            "required": true,
+                            "default": false,
+                            "documentation": "Use FIPS endpoints",
+                            "type": "boolean"
+                        }
+                    },
+                    "conditions": [
+                        {
+                            "fn": "ite",
+                            "argv": [
+                                {
+                                    "ref": "useFips"
+                                },
+                                "-fips",
+                                ""
+                            ],
+                            "assign": "suffix"
+                        }
+                    ],
+                    "results": [
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://example{suffix}.com",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        }
+                    ],
+                    "root": 2,
+                    "nodeCount": 2,
+                    "nodes": "/////wAAAAH/////AAAAAAX14QEF9eEA"
+                },
+                "smithy.rules#endpointRuleSet": {
+                    "version": "1.1",
+                    "parameters": {
+                        "useFips": {
+                            "type": "boolean",
+                            "documentation": "Use FIPS endpoints",
+                            "default": false,
+                            "required": true
+                        }
+                    },
+                    "rules": [
+                        {
+                            "documentation": "Use ite to select endpoint suffix",
+                            "conditions": [
+                                {
+                                    "fn": "ite",
+                                    "argv": [
+                                        {
+                                            "ref": "useFips"
+                                        },
+                                        "-fips",
+                                        ""
+                                    ],
+                                    "assign": "suffix"
+                                }
+                            ],
+                            "endpoint": {
+                                "url": "https://example{suffix}.com"
+                            },
+                            "type": "endpoint"
+                        }
+                    ]
+                },
+                "smithy.rules#endpointTests": {
+                    "version": "1.0",
+                    "testCases": [
+                        {
+                            "documentation": "When useFips is true, returns trueValue",
+                            "params": {
+                                "useFips": true
+                            },
+                            "operationInputs": [
+                                {
+                                    "operationName": "GetThing"
+                                }
+                            ],
+                            "expect": {
+                                "endpoint": {
+                                    "url": "https://example-fips.com"
+                                }
+                            }
+                        },
+                        {
+                            "documentation": "When useFips is false, returns falseValue",
+                            "params": {
+                                "useFips": false
+                            },
+                            "operationInputs": [
+                                {
+                                    "operationName": "GetThing"
+                                }
+                            ],
+                            "expect": {
+                                "endpoint": {
+                                    "url": "https://example.com"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "smithy.rules.tests#GetThing": {
+            "type": "operation",
+            "input": {
+                "target": "smithy.rules.tests#GetThingInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            }
+        },
+        "smithy.rules.tests#GetThingInput": {
+            "type": "structure",
+            "members": {},
+            "traits": {
+                "smithy.api#input": {}
+            }
+        }
+    }
+}

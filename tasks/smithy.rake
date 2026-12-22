@@ -1,8 +1,14 @@
 # frozen_string_literal: true
 
+require 'fileutils'
+require 'json'
 require 'rspec/core/rake_task'
+require 'tmpdir'
 
 require_relative '../gems/smithy/spec/spec_helper'
+
+# The smithy-rules-engine-tests version the endpoint fixtures are synced from. Matches the Smithy CLI used by CI.
+RULES_ENGINE_TESTS_VERSION = '1.74.0'
 
 namespace :smithy do
   task 'spec' => %w[spec:unit spec:endpoints spec:protocols]
@@ -89,6 +95,45 @@ namespace :smithy do
       sh("smithy validate --severity DANGER#{config_arguments} #{model_path}")
       out_path = model_path.sub('.smithy', '.json')
       sh("smithy ast --aut #{model_path} > #{out_path}")
+    end
+  end
+
+  desc 'Sync the endpoint fixtures from the upstream smithy-rules-engine-tests package'
+  task 'sync-endpoint-tests' do
+    fixtures_dir = 'gems/smithy/spec/fixtures/endpoints'
+    Dir.mktmpdir do |dir|
+      dependency = "software.amazon.smithy:smithy-rules-engine-tests:#{RULES_ENGINE_TESTS_VERSION}"
+      File.write("#{dir}/smithy-build.json", JSON.generate(version: '1.0', maven: { dependencies: [dependency] }))
+      sh("smithy ast --config #{dir}/smithy-build.json > #{dir}/model.json")
+      shapes = JSON.load_file("#{dir}/model.json")['shapes']
+      services = shapes.select { |id, shape| shape['type'] == 'service' && id.start_with?('smithy.rules.tests#') }
+
+      FileUtils.rm_rf(Dir.glob("#{fixtures_dir}/*/"))
+      services.each_key do |service_id|
+        fixture = service_id.split('#').last.delete_suffix('Service').delete_suffix('Test').underscore.dasherize
+        puts "Syncing endpoint tests for #{fixture}..."
+        FileUtils.mkdir_p("#{fixtures_dir}/#{fixture}")
+        model = { 'smithy' => '2.0', 'shapes' => reachable_shapes(shapes, service_id) }
+        File.write("#{fixtures_dir}/#{fixture}/model.json", "#{JSON.pretty_generate(model, indent: '    ')}\n")
+      end
+    end
+  end
+
+  # The shapes that a shape refers to, directly or through other shapes. Trait names are not followed.
+  def reachable_shapes(shapes, shape_id, found = {})
+    return found if found.key?(shape_id) || !shapes.key?(shape_id)
+
+    found[shape_id] = shapes[shape_id]
+    shape_references(shapes[shape_id]).each { |id| reachable_shapes(shapes, id, found) }
+    found
+  end
+
+  def shape_references(node)
+    case node
+    when String then [node]
+    when Array then node.flat_map { |n| shape_references(n) }
+    when Hash then node.values.flat_map { |n| shape_references(n) }
+    else []
     end
   end
 

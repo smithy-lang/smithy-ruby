@@ -7,7 +7,7 @@ describe 'Client: EndpointParameters', rbs_test: true do
     next if ENV['SMITHY_RUBY_RBS_TEST'] && context != 'generated client gem'
 
     context context do
-      include_context context, 'EndpointBindings', fixture: 'endpoints/endpoint-bindings'
+      include_context context, 'EndpointBindings', fixture: 'endpoints/endpoint-binding'
 
       subject { EndpointBindings::EndpointParameters.new }
 
@@ -37,9 +37,9 @@ describe 'Client: EndpointParameters', rbs_test: true do
           end
         end
 
-        context 'static_context_operation' do
+        context 'bindings_static_context_operation' do
           it 'creates with values from StaticContextParams' do
-            context = double(config: config, operation_name: :static_context_operation, params: {})
+            context = double(config: config, operation_name: :bindings_static_context_operation, params: {})
             parameters = EndpointBindings::EndpointParameters.create(context)
             expect(parameters.bar).to eq('static-context')
           end

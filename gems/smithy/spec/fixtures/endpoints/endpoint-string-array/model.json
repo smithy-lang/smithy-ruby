@@ -1,59 +1,79 @@
 {
     "smithy": "2.0",
     "shapes": {
-        "smithy.tests.endpointrules.stringarray#EmptyStaticContextOperation": {
-            "type": "operation",
-            "input": {
-                "target": "smithy.tests.endpointrules.stringarray#EmptyStaticContextOperationInput"
-            },
-            "output": {
-                "target": "smithy.api#Unit"
-            },
-            "traits": {
-                "smithy.api#suppress": [
-                    "UnstableTrait"
-                ],
-                "smithy.rules#staticContextParams": {
-                    "stringArrayParam": {
-                        "value": []
-                    }
-                }
-            }
-        },
-        "smithy.tests.endpointrules.stringarray#EmptyStaticContextOperationInput": {
-            "type": "structure",
-            "members": {},
-            "traits": {
-                "smithy.api#input": {}
-            }
-        },
-        "smithy.tests.endpointrules.stringarray#EndpointStringArrayService": {
+        "smithy.rules.tests#EndpointStringArrayService": {
             "type": "service",
             "version": "2022-01-01",
             "operations": [
                 {
-                    "target": "smithy.tests.endpointrules.stringarray#EmptyStaticContextOperation"
+                    "target": "smithy.rules.tests#EmptyStaticContextOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointrules.stringarray#ListOfObjectsOperation"
+                    "target": "smithy.rules.tests#ListOfObjectsOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointrules.stringarray#ListOfUnionsOperation"
+                    "target": "smithy.rules.tests#ListOfUnionsOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointrules.stringarray#MapOperation"
+                    "target": "smithy.rules.tests#MapOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointrules.stringarray#NoBindingsOperation"
+                    "target": "smithy.rules.tests#NoBindingsOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointrules.stringarray#StaticContextOperation"
+                    "target": "smithy.rules.tests#StaticContextOperation"
                 }
             ],
             "traits": {
                 "smithy.api#suppress": [
                     "UnstableTrait"
                 ],
+                "smithy.rules#endpointBdd": {
+                    "version": "1.1",
+                    "parameters": {
+                        "stringArrayParam": {
+                            "required": true,
+                            "default": [
+                                "defaultValue1",
+                                "defaultValue2"
+                            ],
+                            "documentation": "docs",
+                            "type": "stringArray"
+                        }
+                    },
+                    "conditions": [
+                        {
+                            "fn": "getAttr",
+                            "argv": [
+                                {
+                                    "ref": "stringArrayParam"
+                                },
+                                "[0]"
+                            ],
+                            "assign": "arrayValue"
+                        }
+                    ],
+                    "results": [
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://example.com/{arrayValue}",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        },
+                        {
+                            "documentation": "error fallthrough",
+                            "conditions": [],
+                            "error": "no array values set",
+                            "type": "error"
+                        }
+                    ],
+                    "root": 2,
+                    "nodeCount": 2,
+                    "nodes": "/////wAAAAH/////AAAAAAX14QEF9eEC"
+                },
                 "smithy.rules#endpointRuleSet": {
                     "version": "1.0",
                     "parameters": {
@@ -198,16 +218,36 @@
                 }
             }
         },
-        "smithy.tests.endpointrules.stringarray#ListOfObjects": {
-            "type": "list",
-            "member": {
-                "target": "smithy.tests.endpointrules.stringarray#ObjectMember"
-            }
-        },
-        "smithy.tests.endpointrules.stringarray#ListOfObjectsOperation": {
+        "smithy.rules.tests#EmptyStaticContextOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointrules.stringarray#ListOfObjectsOperationInput"
+                "target": "smithy.rules.tests#EmptyStaticContextOperationInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#suppress": [
+                    "UnstableTrait"
+                ],
+                "smithy.rules#staticContextParams": {
+                    "stringArrayParam": {
+                        "value": []
+                    }
+                }
+            }
+        },
+        "smithy.rules.tests#EmptyStaticContextOperationInput": {
+            "type": "structure",
+            "members": {},
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "smithy.rules.tests#ListOfObjectsOperation": {
+            "type": "operation",
+            "input": {
+                "target": "smithy.rules.tests#ListOfObjectsOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
@@ -223,27 +263,43 @@
                 }
             }
         },
-        "smithy.tests.endpointrules.stringarray#ListOfObjectsOperationInput": {
+        "smithy.rules.tests#ListOfObjectsOperationInput": {
             "type": "structure",
             "members": {
                 "nested": {
-                    "target": "smithy.tests.endpointrules.stringarray#Nested"
+                    "target": "smithy.rules.tests#NestedStructure"
                 }
             },
             "traits": {
                 "smithy.api#input": {}
             }
         },
-        "smithy.tests.endpointrules.stringarray#ListOfUnions": {
-            "type": "list",
-            "member": {
-                "target": "smithy.tests.endpointrules.stringarray#UnionMember"
+        "smithy.rules.tests#NestedStructure": {
+            "type": "structure",
+            "members": {
+                "listOfObjects": {
+                    "target": "smithy.rules.tests#ListOfObjects"
+                }
             }
         },
-        "smithy.tests.endpointrules.stringarray#ListOfUnionsOperation": {
+        "smithy.rules.tests#ListOfObjects": {
+            "type": "list",
+            "member": {
+                "target": "smithy.rules.tests#ObjectMember"
+            }
+        },
+        "smithy.rules.tests#ObjectMember": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "smithy.api#String"
+                }
+            }
+        },
+        "smithy.rules.tests#ListOfUnionsOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointrules.stringarray#ListOfUnionsOperationInput"
+                "target": "smithy.rules.tests#ListOfUnionsOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
@@ -259,30 +315,38 @@
                 }
             }
         },
-        "smithy.tests.endpointrules.stringarray#ListOfUnionsOperationInput": {
+        "smithy.rules.tests#ListOfUnionsOperationInput": {
             "type": "structure",
             "members": {
                 "listOfUnions": {
-                    "target": "smithy.tests.endpointrules.stringarray#ListOfUnions"
+                    "target": "smithy.rules.tests#ListOfUnions"
                 }
             },
             "traits": {
                 "smithy.api#input": {}
             }
         },
-        "smithy.tests.endpointrules.stringarray#Map": {
-            "type": "map",
-            "key": {
-                "target": "smithy.api#String"
-            },
-            "value": {
-                "target": "smithy.api#String"
+        "smithy.rules.tests#ListOfUnions": {
+            "type": "list",
+            "member": {
+                "target": "smithy.rules.tests#UnionMember"
             }
         },
-        "smithy.tests.endpointrules.stringarray#MapOperation": {
+        "smithy.rules.tests#UnionMember": {
+            "type": "union",
+            "members": {
+                "string": {
+                    "target": "smithy.api#String"
+                },
+                "object": {
+                    "target": "smithy.rules.tests#ObjectMember"
+                }
+            }
+        },
+        "smithy.rules.tests#MapOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointrules.stringarray#MapOperationInput"
+                "target": "smithy.rules.tests#MapOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
@@ -298,53 +362,46 @@
                 }
             }
         },
-        "smithy.tests.endpointrules.stringarray#MapOperationInput": {
+        "smithy.rules.tests#MapOperationInput": {
             "type": "structure",
             "members": {
                 "map": {
-                    "target": "smithy.tests.endpointrules.stringarray#Map"
+                    "target": "smithy.rules.tests#Map"
                 }
             },
             "traits": {
                 "smithy.api#input": {}
             }
         },
-        "smithy.tests.endpointrules.stringarray#Nested": {
-            "type": "structure",
-            "members": {
-                "listOfObjects": {
-                    "target": "smithy.tests.endpointrules.stringarray#ListOfObjects"
-                }
+        "smithy.rules.tests#Map": {
+            "type": "map",
+            "key": {
+                "target": "smithy.api#String"
+            },
+            "value": {
+                "target": "smithy.api#String"
             }
         },
-        "smithy.tests.endpointrules.stringarray#NoBindingsOperation": {
+        "smithy.rules.tests#NoBindingsOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointrules.stringarray#NoBindingsOperationInput"
+                "target": "smithy.rules.tests#NoBindingsOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
             }
         },
-        "smithy.tests.endpointrules.stringarray#NoBindingsOperationInput": {
+        "smithy.rules.tests#NoBindingsOperationInput": {
             "type": "structure",
             "members": {},
             "traits": {
                 "smithy.api#input": {}
             }
         },
-        "smithy.tests.endpointrules.stringarray#ObjectMember": {
-            "type": "structure",
-            "members": {
-                "key": {
-                    "target": "smithy.api#String"
-                }
-            }
-        },
-        "smithy.tests.endpointrules.stringarray#StaticContextOperation": {
+        "smithy.rules.tests#StaticContextOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointrules.stringarray#StaticContextOperationInput"
+                "target": "smithy.rules.tests#StaticContextOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
@@ -362,22 +419,11 @@
                 }
             }
         },
-        "smithy.tests.endpointrules.stringarray#StaticContextOperationInput": {
+        "smithy.rules.tests#StaticContextOperationInput": {
             "type": "structure",
             "members": {},
             "traits": {
                 "smithy.api#input": {}
-            }
-        },
-        "smithy.tests.endpointrules.stringarray#UnionMember": {
-            "type": "union",
-            "members": {
-                "string": {
-                    "target": "smithy.api#String"
-                },
-                "object": {
-                    "target": "smithy.tests.endpointrules.stringarray#ObjectMember"
-                }
             }
         }
     }
