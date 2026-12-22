@@ -117,7 +117,7 @@ module ShapeService
     #    `standard` mode along with automatic client side throttling.
     # @option options [Object] :retry_strategy
     #  The retry strategy used by the client. If not provided, a default strategy is built
-    #  based on `:retry_mode` — either `Standard` or `Adaptive`.
+    #  based on `:retry_mode`: either `Standard` or `Adaptive`.
     #  
     #  A custom strategy must respond to:
     #  * `#acquire_initial_retry_token` - returns a token
@@ -144,8 +144,9 @@ module ShapeService
     #  The transport used to send requests. Defaults to an HTTP/1.1 transport based on
     #  Net::HTTP ({Smithy::Client::NetHTTP::Transport}), constructed with the resolved
     #  common client transport options. Supply a custom object responding to
-    #  `#transmit(request)` (returning a stream) to swap the transport, or a
-    #  directly-constructed `NetHTTP::Transport` to set Net::HTTP-specific knobs. A
+    #  `#transmit(request, sink)` and `#transmit_background(request, sink)` (both push
+    #  the response into the sink; see {Smithy::Client::Transport}) to swap the transport,
+    #  or a directly-constructed `NetHTTP::Transport` to set Net::HTTP-specific knobs. A
     #  caller-supplied transport instance is used as-is.
     # @option options [String] :user_agent_suffix
     #  An optional string that is appended to the User-Agent header.
@@ -305,7 +306,8 @@ module ShapeService
     # @option options [Integer] :max_wait_time
     # @option options [Integer] :min_delay
     # @option options [Integer] :max_delay
-    # @return [nil] Returns `nil` if the waiter was successful.
+    # @return [Smithy::Client::Response] Returns the successful response
+    #   that satisfied the waiter's success condition.
     # @raise [FailureStateError] Raised when the waiter terminates
     #   because the waiter has entered a state that it will not transition
     #   out of, preventing success.
