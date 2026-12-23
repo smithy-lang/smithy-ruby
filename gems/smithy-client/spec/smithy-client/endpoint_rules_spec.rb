@@ -108,6 +108,12 @@ module Smithy
             )
         end
 
+        it 'does not treat a host name or an invalid address as an ip address' do
+          %w[https://1.2.3.com https://999.1.1.1 https://1.2.3 https://localhost:8000].each do |url|
+            expect(EndpointRules.parse_url(url)['isIp']).to be(false)
+          end
+        end
+
         it 'returns nil for and invalid url' do
           expect(EndpointRules.parse_url(
                    'https://example.com:8443?foo=bar&faz=baz'

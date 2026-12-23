@@ -13,6 +13,9 @@ module Smithy
     module EndpointRules
       HOST_LABEL = /\A(?!-)[a-zA-Z0-9-]{1,63}(?<!-)\z/
 
+      # The form of an IPv4 address: four groups of digits separated by dots
+      IPV4_FORM = /\A\d{1,3}(?:\.\d{1,3}){3}\z/
+
       # Regex that extracts anything in square brackets
       BRACKET_REGEX = /\[(.*?)\]/
 
@@ -178,8 +181,12 @@ module Smithy
           end
         end
 
-        def ip?(authority)
-          IPAddr.new(authority)
+        # IPAddr raises an error for every host name, which is slow. Only a host that looks like an IP address is
+        # passed to it.
+        def ip?(host)
+          return false if host.is_a?(String) && !host.include?(':') && !host.match?(IPV4_FORM)
+
+          IPAddr.new(host)
           true
         rescue IPAddr::InvalidAddressError
           false

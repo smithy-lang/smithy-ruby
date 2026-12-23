@@ -30,13 +30,7 @@ module <%= module_name %>
     # @api private
     def self.create(context)
       config = context.config
-<% if operation_params.empty? -%>
-      new({
-<% parameters.select(&:create_from_config?).each do |param| -%>
-        <%= param.name %>: <%= param.value %>,
-<% end -%>
-      }.compact)
-<% else -%>
+<% unless operation_params.empty? -%>
       params = context.params
       operation_params =
         case context.operation_name
@@ -51,13 +45,16 @@ module <%= module_name %>
         else
           {}
         end
+<% end -%>
 
-      new({
-<% parameters.select(&:create_from_config?).each do |param| -%>
-        <%= param.name %>: <%= param.value %>,
+      instance = allocate
+<% create_statements.each do |statement| -%>
+      <%= statement %>
 <% end -%>
-      }.merge(operation_params).compact)
+<% parameters.select(&:validate_required?).each do |param| -%>
+      raise ArgumentError, "missing required parameter: :<%= param.name %>" if instance.<%= param.name %>.nil?
 <% end -%>
+      instance
     end
   end
 end
