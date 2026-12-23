@@ -63,13 +63,104 @@ module Smithy
           end
         end
 
+        # The functions that are trivial and always the same (coalesce, ite, isSet, not, booleanEquals,
+        # stringEquals, and getAttr with a literal path) become plain Ruby, not calls to the rule functions.
         def function(function)
+          argv = function['argv']
           case function['fn']
-          when 'coalesce' then coalesce(function['argv'])
-          when 'ite' then ite(function['argv'])
+          when 'coalesce' then coalesce(argv)
+          when 'ite' then ite(argv)
+          when 'getAttr' then get_attr(function)
+          else operator(function) || function_call(function)
+          end
+        end
+
+        def operator(function)
+          argv = function['argv']
+          case function['fn']
+          when 'isSet' then "!#{fn_arg(argv[0])}.nil?"
+          when 'not' then "!(#{fn_arg(argv[0])})"
+          when 'stringEquals' then substring_equals(argv) || equals(argv)
+          when 'booleanEquals' then equals(argv)
+          end
+        end
+
+        def equals(argv)
+          "(#{fn_arg(argv[0])} == #{fn_arg(argv[1])})"
+        end
+
+        def function_call(function)
+          args = function['argv'].map { |arg| fn_arg(arg) }.join(', ')
+          "#{fn_name(function['fn'])}(#{args})"
+        end
+
+        def substring_equals(argv)
+          slice = substring_slice(argv)
+          return unless slice
+
+          input, start, stop, literal, reverse = slice
+          value = fn_arg(input)
+          "(#{value}.ascii_only? && #{slice_equals_literal(value, start, stop, literal, reverse)})"
+        end
+
+        def substring_slice(argv)
+          function, literal = argv
+          function, literal = literal, function unless function.is_a?(Hash)
+          substring = coalesced_substring(function)
+          return unless substring && literal.is_a?(String)
+
+          input, start, stop, reverse = substring['argv']
+          [input, start, stop, literal, reverse] if slice?(input, start, stop, reverse, literal)
+        end
+
+        def coalesced_substring(function)
+          return unless function.is_a?(Hash) && function['fn'] == 'coalesce' && function['argv'].size == 2
+          return unless function['argv'][1] == ''
+
+          substring = function['argv'][0]
+          substring if substring.is_a?(Hash) && substring['fn'] == 'substring'
+        end
+
+        def slice?(input, start, stop, reverse, literal)
+          input.is_a?(Hash) && input['ref'] && start.is_a?(Integer) && stop.is_a?(Integer) &&
+            [true, false].include?(reverse) && start >= 0 && slice_literal?(literal, stop - start)
+        end
+
+        def slice_literal?(literal, size)
+          !literal.empty? && literal.size == size && literal.ascii_only? && !literal.include?('{')
+        end
+
+        # Returns Ruby code that checks whether the part of the input from start to stop is the literal.
+        # If the input is too short, the check is false, as it is in the rule.
+        def slice_equals_literal(value, start, stop, literal, reverse)
+          quoted = literal.inspect
+          if reverse
+            start.zero? ? "#{value}.end_with?(#{quoted})" : "#{value}[-#{stop}, #{literal.size}] == #{quoted}"
+          elsif start.zero?
+            "#{value}.start_with?(#{quoted})"
           else
-            args = function['argv'].map { |arg| fn_arg(arg) }.join(', ')
-            "#{fn_name(function['fn'])}(#{args})"
+            "#{value}[#{start}, #{literal.size}] == #{quoted}"
+          end
+        end
+
+        def get_attr(function)
+          object, path = function['argv']
+          steps = attr_steps(path)
+          return function_call(function) unless steps
+
+          steps.reduce(fn_arg(object)) { |expression, step| "#{expression}[#{step}]" }
+        end
+
+        def attr_steps(path)
+          return unless path.is_a?(String)
+
+          path.split('.').flat_map do |part|
+            case part
+            when /\A\w+\z/ then [part.inspect]
+            when /\A(\w+)\[(-?\d+)\]\z/ then [Regexp.last_match(1).inspect, Regexp.last_match(2)]
+            when /\A\[(-?\d+)\]\z/ then [Regexp.last_match(1)]
+            else return nil
+            end
           end
         end
 
