@@ -31,6 +31,38 @@ module Smithy
             expect(subject.endpoint).to eq(URI.parse('http://example.com'))
           end
 
+          it 'gives each request its own URI for the same string' do
+            other = Request.new
+            subject.endpoint = 'https://example.com/a'
+            other.endpoint = 'https://example.com/a'
+            expect(subject.endpoint).to eq(other.endpoint)
+            expect(subject.endpoint).not_to be(other.endpoint)
+
+            other.endpoint.host = 'changed.example.com'
+            other.endpoint.path += '/b'
+            expect(subject.endpoint.to_s).to eq('https://example.com/a')
+            third = Request.new(endpoint: 'https://example.com/a')
+            expect(third.endpoint.to_s).to eq('https://example.com/a')
+          end
+
+          it 'lets the strings of the URI be changed in place for every request' do
+            3.times do
+              request = Request.new(endpoint: 'https://example.com/a?b=c')
+              request.endpoint.host << '.test'
+              request.endpoint.path << '/d'
+              request.endpoint.query << '&e=f'
+              expect(request.endpoint.to_s).to eq('https://example.com.test/a/d?b=c&e=f')
+            end
+            expect(Request.new(endpoint: 'https://example.com/a?b=c').endpoint.to_s).to eq('https://example.com/a?b=c')
+          end
+
+          it 'keeps a bounded number of parsed endpoints' do
+            (Request::PARSED_ENDPOINTS_LIMIT * 2).times do |i|
+              expect(Request.new(endpoint: "https://example#{i}.com").endpoint.host).to eq("example#{i}.com")
+            end
+            expect(Request.instance_variable_get(:@parsed_endpoints).size).to eq(Request::PARSED_ENDPOINTS_LIMIT)
+          end
+
           it 'supports https endpoints' do
             subject.endpoint = 'https://example.com'
             expect(subject.endpoint).to be_kind_of(URI::HTTPS)

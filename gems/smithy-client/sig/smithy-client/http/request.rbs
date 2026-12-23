@@ -3,6 +3,11 @@ module Smithy
     module Http
       class Request
 
+        PARSED_ENDPOINTS_LIMIT: Integer
+        PARSED_ENDPOINTS_REPLACE_AFTER_MISSES: Integer
+
+        def self.parse_endpoint: (String) -> endpoint_url
+
         def initialize: (?Hash[Symbol, untyped]) -> void
 
         attr_reader endpoint: endpoint_url?
