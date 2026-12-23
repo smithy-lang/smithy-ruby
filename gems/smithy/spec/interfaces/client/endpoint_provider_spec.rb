@@ -41,12 +41,30 @@ describe 'Client: EndpointProvider', rbs_test: true do
       expect { subject.resolve(params) }.to raise_error(ArgumentError, 'The value is: opt1Value')
     end
 
+    it 'indexes the nodes by reference and ends the traversal at a result' do
+      source = File.read("#{@plan.destination_root}/lib/#{@plan.gem_name}/endpoint_provider.rb")
+
+      expect(source).to include('OFFSET = ', 'idx = ref + OFFSET', 'while ref < 100_000_000')
+      expect(source).not_to include('is_complement')
+    end
+
     it 'generates conditions and results once and lowers coalesce' do
       source = File.read("#{@plan.destination_root}/lib/#{@plan.gem_name}/endpoint_provider.rb")
 
       expect(source).to include('CONDS = [', 'HIGHS = [', 'LOWS = [')
       expect(source).not_to include('EndpointRules.coalesce')
       expect(source).to include('.nil? ?')
+    end
+  end
+  context 'endpointBdd trait when no rule matches' do
+    include_context 'generated client gem', 'EndpointBddNoMatch', fixture: 'endpoints/get-attr'
+
+    it 'raises an error' do
+      params = EndpointBddNoMatch::EndpointParameters.new
+
+      expect do
+        EndpointBddNoMatch::EndpointProvider.new.resolve(params)
+      end.to raise_error(ArgumentError, 'No endpoint rule matched')
     end
   end
 end

@@ -16,7 +16,7 @@ module Smithy
 
         # Locals used by the generated traversal loop. An assigned variable must not
         # reuse one of them.
-        RESERVED_LOCALS = %w[parameters ref idx is_complement cond].freeze
+        RESERVED_LOCALS = %w[parameters ref idx cond].freeze
 
         include EndpointRuleExpressions
 
@@ -49,15 +49,20 @@ module Smithy
         end
 
         def conds
-          node_arrays[0]
+          polarity_arrays[0]
         end
 
         def highs
-          node_arrays[1]
+          polarity_arrays[1]
         end
 
         def lows
-          node_arrays[2]
+          polarity_arrays[2]
+        end
+
+        # The value added to a reference to get its index in the node arrays
+        def offset
+          node_arrays[0].size
         end
 
         def result_base
@@ -102,6 +107,30 @@ module Smithy
 
             triples.transpose
           end
+        end
+
+        # The nodes at the index of each reference that is used, so that a reference indexes its node directly. A
+        # node that is referenced as a complement edge is stored again with its high and low references swapped,
+        # which is what traversing a complement edge means. Slots that no reference reaches are 0.
+        def polarity_arrays
+          @polarity_arrays ||= begin
+            triples = Array.new((2 * offset) + 1) { [0, 0, 0] }
+            used_references.each { |ref| triples[offset + ref] = polarity_node(ref) }
+            triples.transpose
+          end
+        end
+
+        def used_references
+          _, highs, lows = node_arrays
+          used = (highs + lows + [root_ref]).to_set
+          (2..offset).flat_map { |node| [node, -node] }.select { |ref| used.include?(ref) }
+        end
+
+        def polarity_node(ref)
+          conds, highs, lows = node_arrays
+          node = ref.abs - 1
+          high, low = [highs[node], lows[node]].map { |r| r.abs == 1 ? RESULT_BASE : r }
+          ref.negative? ? [conds[node], low, high] : [conds[node], high, low]
         end
 
         # Parameters are read through +parameters+, so only other assigned variables
