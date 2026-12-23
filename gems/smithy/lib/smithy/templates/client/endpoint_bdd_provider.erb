@@ -27,6 +27,13 @@ module <%= module_name %>
 
     ROOT_REF = <%= ref_literal(root_ref) %>
     OFFSET = <%= offset %>
+<% unless static_constants.empty? -%>
+
+    # Properties and headers that never change. Every endpoint that uses one shares it.
+<% static_constants.each do |name, literal| -%>
+    <%= name %> = <%= literal %>
+<% end -%>
+<% end -%>
 
     # @param [EndpointParameters] parameters
     # @return [Smithy::Client::EndpointRules::Endpoint]

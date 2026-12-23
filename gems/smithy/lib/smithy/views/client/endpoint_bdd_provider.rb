@@ -29,6 +29,7 @@ module Smithy
           @endpoint_function_bindings = plan.welds.map(&:endpoint_function_bindings).reduce({}, :merge)
           @locals = assigned_variables.to_h { |name| [name, name.underscore] }
           @temp_count = 0
+          @static_constants = {}
           super()
         end
 
@@ -84,6 +85,12 @@ module Smithy
             @results.each_with_index { |result, index| arms << "when #{index + 1} then #{result_code(result)}" }
             arms
           end
+        end
+
+        # The shared properties and headers, as constant name mapped to Ruby code
+        def static_constants
+          result_arms # generating the results collects the constants
+          @static_constants.invert
         end
 
         def ref_literal(value)
@@ -173,10 +180,36 @@ module Smithy
           headers = endpoint['headers'].presence
           args = [str(endpoint['url'])]
           if properties || headers
-            args << (properties ? templated_hash_to_s(properties) : 'Smithy::Client::EndpointRules::Endpoint::EMPTY')
+            args << (properties ? hash_argument(properties) : 'Smithy::Client::EndpointRules::Endpoint::EMPTY')
           end
-          args << templated_hash_to_s(headers) if headers
+          args << hash_argument(headers) if headers
           "Smithy::Client::EndpointRules::Endpoint.new(#{args.join(', ')})"
+        end
+
+        # Properties and headers without templates never change, so they become shared frozen constants.
+        # The others are built on every resolve.
+        def hash_argument(hash)
+          return templated_hash_to_s(hash) unless static?(hash)
+
+          literal = frozen_literal(hash)
+          @static_constants[literal] ||= "STATIC_#{@static_constants.size}"
+        end
+
+        def static?(value)
+          case value
+          when Hash then value.values.all? { |v| static?(v) }
+          when Array then value.all? { |v| static?(v) }
+          when String then !value.match?(/\{.+?\}/)
+          else true
+          end
+        end
+
+        def frozen_literal(value)
+          case value
+          when Hash then "{#{value.map { |k, v| "#{k.inspect} => #{frozen_literal(v)}" }.join(', ')}}.freeze"
+          when Array then "[#{value.map { |v| frozen_literal(v) }.join(', ')}].freeze"
+          else value.inspect
+          end
         end
       end
     end

@@ -16,7 +16,8 @@ module Smithy
       # Regex that extracts anything in square brackets
       BRACKET_REGEX = /\[(.*?)\]/
 
-      # An Endpoint resolved by an EndpointProvider
+      # An Endpoint resolved by an EndpointProvider. Its properties and headers can be frozen and shared with other
+      # endpoints, so do not change them.
       class Endpoint
         # Shared default for omitted +properties+ or +headers+. It is
         # frozen so endpoints can share it safely.
