@@ -13,15 +13,23 @@ module Smithy
     module EndpointRules
       HOST_LABEL = /\A(?!-)[a-zA-Z0-9-]{1,63}(?<!-)\z/
 
+      # The form of an IPv4 address: four groups of digits separated by dots
+      IPV4_FORM = /\A\d{1,3}(?:\.\d{1,3}){3}\z/
+
       # Regex that extracts anything in square brackets
       BRACKET_REGEX = /\[(.*?)\]/
 
-      # An Endpoint resolved by an EndpointProvider
+      # An Endpoint resolved by an EndpointProvider. Its properties and headers can be frozen and shared with other
+      # endpoints, so do not change them.
       class Endpoint
+        # Shared default for omitted +properties+ or +headers+. It is
+        # frozen so endpoints can share it safely.
+        EMPTY = {}.freeze
+
         # @param [String] url
         # @param [Hash] properties ({})
         # @param [Hash] headers ({})
-        def initialize(url:, properties: {}, headers: {})
+        def initialize(url, properties = EMPTY, headers = EMPTY)
           @url = url
           @properties = properties
           @headers = headers
@@ -70,13 +78,23 @@ module Smithy
       def self.substring(input, start, stop, reverse)
         return nil if start >= stop || input.size < stop
 
-        return nil if input.each_byte.any? { |byte| byte > 127 }
+        return nil unless input.ascii_only?
 
         return input[start...stop] unless reverse
 
         r_start = input.size - stop
         r_stop = input.size - start
         input[r_start...r_stop]
+      end
+
+      # Divides a string into substrings on a non-empty delimiter. A limit of
+      # 0 splits on every occurrence, 1 does not split, and any larger limit
+      # produces at most that many parts.
+      # @api private
+      def self.split(value, delimiter, limit)
+        return [''] if value.empty?
+
+        value.split(delimiter, limit.zero? ? -1 : limit)
       end
 
       # Performs RFC 3986#section-2.1 defined percent-encoding on the input value.
@@ -163,8 +181,12 @@ module Smithy
           end
         end
 
-        def ip?(authority)
-          IPAddr.new(authority)
+        # IPAddr raises an error for every host name, which is slow. Only a host that looks like an IP address is
+        # passed to it.
+        def ip?(host)
+          return false if host.is_a?(String) && !host.include?(':') && !host.match?(IPV4_FORM)
+
+          IPAddr.new(host)
           true
         rescue IPAddr::InvalidAddressError
           false

@@ -1,68 +1,24 @@
 {
     "smithy": "2.0",
     "shapes": {
-        "smithy.tests.endpointbindings#ContextParamsOperation": {
-            "type": "operation",
-            "input": {
-                "target": "smithy.tests.endpointbindings#ContextParamsOperationInput"
-            },
-            "output": {
-                "target": "smithy.api#Unit"
-            }
-        },
-        "smithy.tests.endpointbindings#ContextParamsOperationInput": {
-            "type": "structure",
-            "members": {
-                "bar": {
-                    "target": "smithy.api#String",
-                    "traits": {
-                        "smithy.rules#contextParam": {
-                            "name": "bar"
-                        }
-                    }
-                },
-                "baz": {
-                    "target": "smithy.api#String",
-                    "traits": {
-                        "smithy.rules#contextParam": {
-                            "name": "baz"
-                        }
-                    }
-                },
-                "booleanParam": {
-                    "target": "smithy.api#Boolean",
-                    "traits": {
-                        "smithy.rules#contextParam": {
-                            "name": "booleanParam"
-                        }
-                    }
-                }
-            },
-            "traits": {
-                "smithy.api#input": {}
-            }
-        },
-        "smithy.tests.endpointbindings#EndpointBindingService": {
+        "smithy.rules.tests#EndpointBindingService": {
             "type": "service",
             "version": "2022-01-01",
             "operations": [
                 {
-                    "target": "smithy.tests.endpointbindings#ContextParamsOperation"
+                    "target": "smithy.rules.tests#BindingsStaticContextOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointbindings#NoBindingsOperation"
+                    "target": "smithy.rules.tests#ContextParamsOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointbindings#OperationContextParamsOperation"
+                    "target": "smithy.rules.tests#NoBindingsOperation"
                 },
                 {
-                    "target": "smithy.tests.endpointbindings#StaticContextOperation"
+                    "target": "smithy.rules.tests#OperationContextParamsOperation"
                 }
             ],
             "traits": {
-                "smithy.api#suppress": [
-                    "UnstableTrait"
-                ],
                 "smithy.rules#clientContextParams": {
                     "bar": {
                         "type": "string",
@@ -76,6 +32,113 @@
                         "type": "boolean",
                         "documentation": "a client boolean parameter"
                     }
+                },
+                "smithy.rules#endpointBdd": {
+                    "version": "1.1",
+                    "parameters": {
+                        "bar": {
+                            "required": false,
+                            "documentation": "String parameter with no default value and client binding",
+                            "type": "string"
+                        },
+                        "baz": {
+                            "required": true,
+                            "default": "baz",
+                            "documentation": "String parameter with default value and client binding",
+                            "type": "string"
+                        },
+                        "booleanParam": {
+                            "required": true,
+                            "default": true,
+                            "documentation": "Boolean parameter with default value and client binding",
+                            "type": "boolean"
+                        },
+                        "Endpoint": {
+                            "builtIn": "SDK::Endpoint",
+                            "required": false,
+                            "documentation": "Override the endpoint used to send this request",
+                            "type": "string"
+                        }
+                    },
+                    "conditions": [
+                        {
+                            "fn": "isSet",
+                            "argv": [
+                                {
+                                    "ref": "Endpoint"
+                                }
+                            ]
+                        },
+                        {
+                            "fn": "booleanEquals",
+                            "argv": [
+                                {
+                                    "ref": "booleanParam"
+                                },
+                                true
+                            ]
+                        },
+                        {
+                            "fn": "isSet",
+                            "argv": [
+                                {
+                                    "ref": "bar"
+                                }
+                            ]
+                        }
+                    ],
+                    "results": [
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": {
+                                    "ref": "Endpoint"
+                                },
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        },
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://{bar}.{baz}/set",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        },
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://{baz}/set",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        },
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://{bar}.{baz}/unset",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        },
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://{baz}/unset",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        }
+                    ],
+                    "root": 2,
+                    "nodeCount": 5,
+                    "nodes": "/////wAAAAH/////AAAAAAX14QEAAAADAAAAAQAAAAUAAAAEAAAAAgX14QQF9eEFAAAAAgX14QIF9eED"
                 },
                 "smithy.rules#endpointRuleSet": {
                     "version": "1.0",
@@ -283,7 +346,7 @@
                             },
                             "operationInputs": [
                                 {
-                                    "operationName": "StaticContextOperation"
+                                    "operationName": "BindingsStaticContextOperation"
                                 }
                             ]
                         },
@@ -345,60 +408,93 @@
                 }
             }
         },
-        "smithy.tests.endpointbindings#ListOfObjects": {
-            "type": "list",
-            "member": {
-                "target": "smithy.tests.endpointbindings#ObjectMember"
-            }
-        },
-        "smithy.tests.endpointbindings#Map": {
-            "type": "map",
-            "key": {
-                "target": "smithy.api#String"
-            },
-            "value": {
-                "target": "smithy.api#String"
-            }
-        },
-        "smithy.tests.endpointbindings#Nested": {
-            "type": "structure",
-            "members": {
-                "bar": {
-                    "target": "smithy.api#String"
-                },
-                "baz": {
-                    "target": "smithy.api#String"
-                }
-            }
-        },
-        "smithy.tests.endpointbindings#NoBindingsOperation": {
+        "smithy.rules.tests#BindingsStaticContextOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointbindings#NoBindingsOperationInput"
+                "target": "smithy.rules.tests#BindingsStaticContextOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.rules#staticContextParams": {
+                    "bar": {
+                        "value": "static-context"
+                    },
+                    "booleanParam": {
+                        "value": false
+                    }
+                }
             }
         },
-        "smithy.tests.endpointbindings#NoBindingsOperationInput": {
+        "smithy.rules.tests#BindingsStaticContextOperationInput": {
             "type": "structure",
             "members": {},
             "traits": {
                 "smithy.api#input": {}
             }
         },
-        "smithy.tests.endpointbindings#ObjectMember": {
-            "type": "structure",
-            "members": {
-                "key": {
-                    "target": "smithy.api#String"
-                }
-            }
-        },
-        "smithy.tests.endpointbindings#OperationContextParamsOperation": {
+        "smithy.rules.tests#ContextParamsOperation": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointbindings#OperationContextParamsOperationInput"
+                "target": "smithy.rules.tests#ContextParamsOperationInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            }
+        },
+        "smithy.rules.tests#ContextParamsOperationInput": {
+            "type": "structure",
+            "members": {
+                "bar": {
+                    "target": "smithy.api#String",
+                    "traits": {
+                        "smithy.rules#contextParam": {
+                            "name": "bar"
+                        }
+                    }
+                },
+                "baz": {
+                    "target": "smithy.api#String",
+                    "traits": {
+                        "smithy.rules#contextParam": {
+                            "name": "baz"
+                        }
+                    }
+                },
+                "booleanParam": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.rules#contextParam": {
+                            "name": "booleanParam"
+                        }
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "smithy.rules.tests#NoBindingsOperation": {
+            "type": "operation",
+            "input": {
+                "target": "smithy.rules.tests#NoBindingsOperationInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            }
+        },
+        "smithy.rules.tests#NoBindingsOperationInput": {
+            "type": "structure",
+            "members": {},
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "smithy.rules.tests#OperationContextParamsOperation": {
+            "type": "operation",
+            "input": {
+                "target": "smithy.rules.tests#OperationContextParamsOperationInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
@@ -417,11 +513,11 @@
                 }
             }
         },
-        "smithy.tests.endpointbindings#OperationContextParamsOperationInput": {
+        "smithy.rules.tests#OperationContextParamsOperationInput": {
             "type": "structure",
             "members": {
                 "nested": {
-                    "target": "smithy.tests.endpointbindings#Nested"
+                    "target": "smithy.rules.tests#Nested"
                 },
                 "booleanParam": {
                     "target": "smithy.api#Boolean"
@@ -431,33 +527,15 @@
                 "smithy.api#input": {}
             }
         },
-        "smithy.tests.endpointbindings#StaticContextOperation": {
-            "type": "operation",
-            "input": {
-                "target": "smithy.tests.endpointbindings#StaticContextOperationInput"
-            },
-            "output": {
-                "target": "smithy.api#Unit"
-            },
-            "traits": {
-                "smithy.api#suppress": [
-                    "UnstableTrait"
-                ],
-                "smithy.rules#staticContextParams": {
-                    "bar": {
-                        "value": "static-context"
-                    },
-                    "booleanParam": {
-                        "value": false
-                    }
-                }
-            }
-        },
-        "smithy.tests.endpointbindings#StaticContextOperationInput": {
+        "smithy.rules.tests#Nested": {
             "type": "structure",
-            "members": {},
-            "traits": {
-                "smithy.api#input": {}
+            "members": {
+                "bar": {
+                    "target": "smithy.api#String"
+                },
+                "baz": {
+                    "target": "smithy.api#String"
+                }
             }
         }
     }

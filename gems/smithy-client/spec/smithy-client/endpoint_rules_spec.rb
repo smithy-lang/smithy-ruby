@@ -108,6 +108,12 @@ module Smithy
             )
         end
 
+        it 'does not treat a host name or an invalid address as an ip address' do
+          %w[https://1.2.3.com https://999.1.1.1 https://1.2.3 https://localhost:8000].each do |url|
+            expect(EndpointRules.parse_url(url)['isIp']).to be(false)
+          end
+        end
+
         it 'returns nil for and invalid url' do
           expect(EndpointRules.parse_url(
                    'https://example.com:8443?foo=bar&faz=baz'
@@ -155,6 +161,40 @@ module Smithy
           it 'returns substring from the middle when string is long enough' do
             expect(EndpointRules.substring('defg', 1, 3, false)).to eq 'ef'
           end
+        end
+      end
+
+      describe EndpointRules::Endpoint do
+        it 'takes the url, properties and headers as positional arguments' do
+          endpoint = described_class.new('https://example.com', { 'a' => 1 }, { 'b' => '2' })
+
+          expect(endpoint.url).to eq 'https://example.com'
+          expect(endpoint.properties).to eq('a' => 1)
+          expect(endpoint.headers).to eq('b' => '2')
+        end
+
+        it 'defaults omitted properties and headers to an empty, frozen hash' do
+          endpoint = described_class.new('https://example.com')
+
+          expect(endpoint.properties).to eq({})
+          expect(endpoint.headers).to eq({})
+          expect(endpoint.headers).to be_frozen
+        end
+      end
+
+      describe '.split' do
+        it 'splits on the delimiter according to the limit' do
+          expect(EndpointRules.split('a--b--c', '--', 0)).to eq %w[a b c]
+          expect(EndpointRules.split('a--b--c', '--', 2)).to eq %w[a b--c]
+          expect(EndpointRules.split('a--b--c', '--', 1)).to eq ['a--b--c']
+        end
+
+        it 'returns an array with an empty string for an empty input' do
+          expect(EndpointRules.split('', '--', 0)).to eq ['']
+        end
+
+        it 'keeps empty leading and trailing parts' do
+          expect(EndpointRules.split('----', '--', 0)).to eq ['', '', '']
         end
       end
 

@@ -1,12 +1,12 @@
 {
     "smithy": "2.0",
     "shapes": {
-        "smithy.tests.endpointrules.defaultvalues#FizzBuzz": {
+        "smithy.rules.tests#DefaultValuesService": {
             "type": "service",
             "version": "2022-01-01",
             "operations": [
                 {
-                    "target": "smithy.tests.endpointrules.defaultvalues#GetThing"
+                    "target": "smithy.rules.tests#GetThing"
                 }
             ],
             "traits": {
@@ -22,6 +22,52 @@
                         "type": "string",
                         "documentation": "another client string parameter"
                     }
+                },
+                "smithy.rules#endpointBdd": {
+                    "version": "1.1",
+                    "parameters": {
+                        "bar": {
+                            "required": false,
+                            "documentation": "docs",
+                            "type": "string"
+                        },
+                        "baz": {
+                            "required": true,
+                            "default": "baz",
+                            "documentation": "docs",
+                            "type": "string"
+                        }
+                    },
+                    "conditions": [
+                        {
+                            "fn": "isSet",
+                            "argv": [
+                                {
+                                    "ref": "bar"
+                                }
+                            ]
+                        }
+                    ],
+                    "results": [
+                        {
+                            "conditions": [],
+                            "endpoint": {
+                                "url": "https://example.com/{baz}",
+                                "properties": {},
+                                "headers": {}
+                            },
+                            "type": "endpoint"
+                        },
+                        {
+                            "documentation": "error fallthrough",
+                            "conditions": [],
+                            "error": "endpoint error",
+                            "type": "error"
+                        }
+                    ],
+                    "root": 2,
+                    "nodeCount": 2,
+                    "nodes": "/////wAAAAH/////AAAAAAX14QEF9eEC"
                 },
                 "smithy.rules#endpointRuleSet": {
                     "version": "1.0",
@@ -115,16 +161,16 @@
                 }
             }
         },
-        "smithy.tests.endpointrules.defaultvalues#GetThing": {
+        "smithy.rules.tests#GetThing": {
             "type": "operation",
             "input": {
-                "target": "smithy.tests.endpointrules.defaultvalues#GetThingInput"
+                "target": "smithy.rules.tests#GetThingInput"
             },
             "output": {
                 "target": "smithy.api#Unit"
             }
         },
-        "smithy.tests.endpointrules.defaultvalues#GetThingInput": {
+        "smithy.rules.tests#GetThingInput": {
             "type": "structure",
             "members": {},
             "traits": {

@@ -19,9 +19,10 @@ module ShapeService
     # @api private
     def self.create(context)
       config = context.config
-      new({
-        endpoint: config.endpoint,
-      }.compact)
+
+      instance = allocate
+      instance.endpoint = config.endpoint
+      instance
     end
   end
 end

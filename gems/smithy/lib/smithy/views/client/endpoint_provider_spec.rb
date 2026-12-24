@@ -24,7 +24,7 @@ module Smithy
         private
 
         def initialize_rules(service)
-          @endpoint_rules = service['traits']['smithy.rules#endpointRuleSet']
+          @endpoint_rules = EndpointTraits.rules(service)
           @parameters = @endpoint_rules['parameters'].map { |id, data| EndpointParameter.new(id, data, @plan) }
         end
 
@@ -42,7 +42,7 @@ module Smithy
             @documentation = data['documentation']
             @expect = data['expect']
             @operation_inputs = data.fetch('operationInputs', []).map do |d|
-              OperationInputsTest.new(d, plan, operations)
+              OperationInputsTest.new(d, data['params'] || {}, plan, operations)
             end
             @params = (data['params'] || {})&.transform_keys do |key|
               key.underscore.to_sym
@@ -58,7 +58,7 @@ module Smithy
 
         # @api private
         class OperationInputsTest
-          def initialize(data, plan, operations)
+          def initialize(data, test_params, plan, operations)
             @operation_name = data['operationName'].underscore
             @plan = plan
             @model = plan.model
@@ -66,6 +66,7 @@ module Smithy
 
             input = find_input(data, operations)
 
+            @test_params = test_params
             @operation_params = build_operation_params(data, input)
             @client_params = build_client_params(data)
           end
@@ -75,13 +76,22 @@ module Smithy
           private
 
           def build_client_params(data)
-            client_params = data.fetch('clientParams', {}).map do |k, v|
+            client_params = explicit_client_params(data).map do |k, v|
               Param.new(k.underscore, v)
             end
 
             client_params + data.fetch('builtInParams', {}).map do |k, v|
               built_in_to_param(k, v)
             end.flatten
+          end
+
+          # A test that configures the client with neither clientParams nor builtInParams uses the client
+          # context parameters in the test's params.
+          def explicit_client_params(data)
+            return data.fetch('clientParams', {}) if data.key?('clientParams') || data.key?('builtInParams')
+
+            client_context_params = @service.values.first['traits'].fetch('smithy.rules#clientContextParams', {})
+            @test_params.slice(*client_context_params.keys)
           end
 
           def build_operation_params(data, input)

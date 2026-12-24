@@ -1,0 +1,66 @@
+# frozen_string_literal: true
+
+# This is generated code!
+
+module <%= module_name %>
+  # Resolve an endpoint from {EndpointParameters}.
+  class EndpointProvider
+    # The BDD nodes as three parallel arrays, indexed by a reference plus OFFSET. A complement edge, a negative
+    # reference, has its own entry with the high and low references swapped.
+    CONDS = [
+<% conds.each_slice(16) do |row| -%>
+      <%= row.map { |v| ref_literal(v) }.join(', ') %>,
+<% end -%>
+    ].freeze
+
+    HIGHS = [
+<% highs.each_slice(16) do |row| -%>
+      <%= row.map { |v| ref_literal(v) }.join(', ') %>,
+<% end -%>
+    ].freeze
+
+    LOWS = [
+<% lows.each_slice(16) do |row| -%>
+      <%= row.map { |v| ref_literal(v) }.join(', ') %>,
+<% end -%>
+    ].freeze
+
+    ROOT_REF = <%= ref_literal(root_ref) %>
+    OFFSET = <%= offset %>
+<% unless static_constants.empty? -%>
+
+    # Properties and headers that never change. Every endpoint that uses one shares it.
+<% static_constants.each do |name, literal| -%>
+    <%= name %> = <%= literal %>
+<% end -%>
+<% end -%>
+
+    # @param [EndpointParameters] parameters
+    # @return [Smithy::Client::EndpointRules::Endpoint]
+    # @raise [ArgumentError]
+    def resolve(parameters)
+<% assigned_locals.each do |var| -%>
+      <%= var %> = nil
+<% end -%>
+<% unless assigned_locals.empty? -%>
+
+<% end -%>
+      ref = ROOT_REF
+      while ref < <%= ref_literal(result_base) %>
+        idx = ref + OFFSET
+        cond = case CONDS[idx]
+<% condition_arms.each do |arm| -%>
+               <%= arm %>
+<% end -%>
+               end
+        ref = cond ? HIGHS[idx] : LOWS[idx]
+      end
+
+      case ref - <%= ref_literal(result_base) %>
+<% result_arms.each do |arm| -%>
+      <%= arm %>
+<% end -%>
+      end
+    end
+  end
+end
