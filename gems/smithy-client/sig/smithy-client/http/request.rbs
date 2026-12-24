@@ -5,6 +5,7 @@ module Smithy
 
         PARSED_ENDPOINTS_LIMIT: Integer
         PARSED_ENDPOINTS_REPLACE_AFTER_MISSES: Integer
+        SIMPLE_URL: Regexp
 
         def self.parse_endpoint: (String) -> URI::Generic
 

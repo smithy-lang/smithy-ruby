@@ -36,6 +36,9 @@ module Smithy
         # Once the cache is full, it replaces the oldest URL after this many misses
         PARSED_ENDPOINTS_REPLACE_AFTER_MISSES = 64
 
+        # A URL of the usual form, such as https://example.com:8443/path
+        SIMPLE_URL = %r{\A(https?)://([a-zA-Z0-9.-]+)(?::(\d{1,5}))?(/[a-zA-Z0-9._~!$&'()*+,;=:/-]*)?\z}
+
         @parsed_endpoints = {}.freeze
         @parsed_endpoint_misses = 0
 
@@ -47,10 +50,22 @@ module Smithy
             return copy_endpoint(parsed) if parsed
 
             keep_endpoint(url) if keep_endpoint?
-            URI.parse(url)
+            parse_uri(url)
           end
 
           private
+
+          # URI.parse takes much longer than building the URI from the parts of a usual URL. Any other URL is
+          # parsed by URI.parse.
+          def parse_uri(url)
+            match = SIMPLE_URL.match(url)
+            return URI.parse(url) unless match
+
+            scheme, host, port, path = match.captures
+            uri_class = scheme == 'https' ? URI::HTTPS : URI::HTTP
+            uri_class.new(scheme, nil, host, port&.to_i || uri_class::DEFAULT_PORT, nil, path || '',
+                          nil, nil, nil, URI::RFC3986_PARSER, false)
+          end
 
           def copy_endpoint(parsed)
             copy = parsed.dup
@@ -67,7 +82,7 @@ module Smithy
           end
 
           def keep_endpoint(url)
-            parsed = URI.parse(url)
+            parsed = parse_uri(url)
             parsed.instance_variables.each do |name|
               value = parsed.instance_variable_get(name)
               value.freeze if value.is_a?(String)

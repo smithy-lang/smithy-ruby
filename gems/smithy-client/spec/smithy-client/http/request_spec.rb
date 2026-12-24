@@ -56,6 +56,28 @@ module Smithy
             expect(Request.new(endpoint: 'https://example.com/a?b=c').endpoint.to_s).to eq('https://example.com/a?b=c')
           end
 
+          it 'parses a URL the same way as URI.parse' do
+            urls = %w[
+              https://example.com http://example.com https://a.b.example.com/ https://example.com:8443/a/b-c_d.e
+              http://localhost:8000 https://example.com?a=b https://user@example.com https://[::1]:8080/a
+              https://example.com/a%20b HTTPS://EXAMPLE.com https://example.com:/
+            ]
+            urls.each do |url|
+              2.times do
+                parsed = Request.new(endpoint: url).endpoint
+                expect(parsed).to eq(URI.parse(url))
+                expect(parsed.instance_variables.to_h { |n| [n, parsed.instance_variable_get(n)] })
+                  .to eq(URI.parse(url).instance_variables.to_h { |n| [n, URI.parse(url).instance_variable_get(n)] })
+              end
+            end
+          end
+
+          it 'raises for a URL that URI.parse does not accept' do
+            ['https://example.com/a b', "https://example.com/\u00e9", 'https://a\b'].each do |url|
+              expect { Request.new(endpoint: url) }.to raise_error(URI::InvalidURIError)
+            end
+          end
+
           it 'keeps a bounded number of parsed endpoints' do
             (Request::PARSED_ENDPOINTS_LIMIT * 2).times do |i|
               expect(Request.new(endpoint: "https://example#{i}.com").endpoint.host).to eq("example#{i}.com")
